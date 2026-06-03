@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Visa-Versa — you, me, and a passport</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,800;1,600&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --navy: #1a2238;
+    --navy-2: #232c4a;
+    --burgundy: #6e1423;
+    --gold: #d4af37;
+    --gold-soft: #e8d9a0;
+    --paper: #f4efe2;
+    --ink: #2a2622;
+    --stamp-red: #b3322c;
+    --stamp-green: #2e6b4f;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: 'Share Tech Mono', monospace;
+    background:
+      radial-gradient(1200px 600px at 50% -10%, #2b3559 0%, transparent 60%),
+      linear-gradient(180deg, #11162a 0%, #0b0f1f 100%);
+    color: var(--paper);
+    display: flex; flex-direction: column; align-items: center;
+    min-height: 100%;
+    overflow-x: hidden; overflow-y: auto;
+    user-select: none;
+  }
+
+  header {
+    text-align: center;
+    padding: 22px 16px 8px;
+    flex: 0 0 auto;
+  }
+  .brand {
+    font-family: 'Playfair Display', serif;
+    font-weight: 800;
+    font-size: 30px;
+    letter-spacing: 2px;
+    color: var(--gold);
+    text-shadow: 0 2px 10px rgba(212,175,55,.25);
+  }
+  .brand .x { color: var(--paper); font-style: italic; }
+  .tag {
+    font-size: 11px; letter-spacing: 4px; text-transform: uppercase;
+    color: #8b93b5; margin-top: 4px;
+  }
+
+  /* weekly-photo residency rule */
+  .notice {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;
+    width: min(92vw, 380px); margin: 10px auto 0;
+    background: rgba(244,239,226,.05);
+    border: 1px solid var(--gold);
+    border-radius: 12px; padding: 8px 12px;
+    font-size: 11px; letter-spacing: .4px; color: #cdd3e8;
+  }
+  .notice .seal { font-size: 18px; }
+  .notice .ntext { flex: 1 1 190px; line-height: 1.35; }
+  .notice .ntext b { color: var(--gold); letter-spacing: 1px; }
+  .notice .ntext em { color: #ff8a8a; font-style: normal; font-weight: bold; }
+  .notice .nbtn {
+    font-family: 'Share Tech Mono', monospace; cursor: pointer;
+    background: var(--gold); color: var(--navy); border: none;
+    border-radius: 999px; padding: 7px 12px; font-size: 10px; letter-spacing: 1px; font-weight: bold;
+  }
+  .notice .nbtn:hover { filter: brightness(1.08); }
+  .notice .ndue {
+    font-size: 10px; letter-spacing: 1px; padding: 4px 8px; border-radius: 6px; white-space: nowrap;
+    border: 1px solid var(--stamp-green); color: var(--stamp-green);
+  }
+  .notice .ndue.overdue { border-color: var(--stamp-red); color: #ff8a8a; animation: pulse 1.2s infinite; }
+  @keyframes pulse { 50% { opacity: .4; } }
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px);
+    background: var(--navy-2); color: var(--gold-soft); border: 1px solid var(--gold);
+    padding: 11px 18px; border-radius: 999px; font-size: 12px; letter-spacing: .8px;
+    opacity: 0; pointer-events: none; transition: all .3s ease; z-index: 40; max-width: 86vw; text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* deck */
+  .deck {
+    position: relative;
+    width: min(92vw, 380px);
+    height: 560px;
+    margin: 6px auto 0;
+    flex: 0 0 auto;
+  }
+
+  .card {
+    position: absolute; inset: 0;
+    border-radius: 20px;
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: 0 18px 50px rgba(0,0,0,.5), inset 0 0 0 2px var(--gold);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+    will-change: transform;
+    cursor: grab;
+    transition: transform .35s cubic-bezier(.2,.8,.25,1), opacity .35s;
+  }
+  .card:active { cursor: grabbing; }
+  .card.gone { transition: transform .5s ease, opacity .5s ease; }
+
+  /* passport texture */
+  .card::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 3;
+    background:
+      repeating-linear-gradient(45deg, rgba(110,20,35,.025) 0 2px, transparent 2px 7px),
+      radial-gradient(circle at 20% 30%, rgba(212,175,55,.10), transparent 40%);
+    mix-blend-mode: multiply;
+  }
+
+  .photo {
+    position: relative;
+    height: 300px; flex: 0 0 auto;
+    background-size: cover; background-position: center;
+  }
+  .photo .scrim {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(26,34,56,.05) 40%, rgba(26,34,56,.0) 0%, rgba(244,239,226,.0) 70%, var(--paper) 100%);
+  }
+  .flagchip {
+    position: absolute; top: 12px; left: 12px; z-index: 4;
+    background: rgba(26,34,56,.82); color: var(--gold-soft);
+    border: 1px solid var(--gold);
+    border-radius: 999px; padding: 5px 12px 5px 8px;
+    font-size: 12px; letter-spacing: 1px;
+    display: flex; align-items: center; gap: 7px;
+    backdrop-filter: blur(4px);
+  }
+  .flagchip .fl { font-size: 17px; }
+  .intent {
+    position: absolute; top: 12px; right: 12px; z-index: 4;
+    background: rgba(110,20,35,.9); color: #fff;
+    border-radius: 6px; padding: 5px 9px;
+    font-size: 9px; letter-spacing: 2px; text-transform: uppercase;
+  }
+
+  /* customs net-worth stamp */
+  .stamp {
+    position: absolute; right: 14px; bottom: 96px; z-index: 4;
+    color: var(--stamp-green);
+    border: 3px solid var(--stamp-green);
+    border-radius: 10px;
+    padding: 5px 9px; text-align: center;
+    transform: rotate(-13deg);
+    opacity: .82; mix-blend-mode: multiply;
+    font-size: 10px; letter-spacing: 1px; line-height: 1.15;
+  }
+  .stamp b { display:block; font-size: 16px; letter-spacing: 0; }
+  .stamp small { font-size: 7px; letter-spacing: 2px; }
+
+  .body { padding: 12px 16px 6px; position: relative; z-index: 2; flex: 1 1 auto; }
+  .nameline { display: flex; align-items: baseline; gap: 8px; }
+  .name { font-family: 'Playfair Display', serif; font-weight: 800; font-size: 25px; color: var(--navy); }
+  .age { font-size: 18px; color: var(--burgundy); }
+  .where { font-size: 12px; color: #6a6256; margin: 3px 0 10px; letter-spacing: .5px; }
+
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 12px; }
+  .field { border-top: 1px dashed #c9bfa3; padding-top: 5px; }
+  .field .k { font-size: 8px; letter-spacing: 2px; text-transform: uppercase; color: #9a8f73; }
+  .field .v { font-size: 13px; color: var(--navy); margin-top: 1px; }
+
+  /* MRZ strip */
+  .mrz {
+    margin-top: auto;
+    background: #ece4d2;
+    border-top: 2px solid #c9bfa3;
+    padding: 8px 14px 11px;
+    font-size: 11px; letter-spacing: 1px; color: #4a4334;
+    line-height: 1.5; word-break: break-all;
+    z-index: 2;
+  }
+
+  /* drag verdict stamps */
+  .verdict {
+    position: absolute; top: 30px; z-index: 6;
+    font-family: 'Playfair Display', serif; font-weight: 800;
+    font-size: 34px; letter-spacing: 3px; padding: 6px 16px;
+    border: 5px solid; border-radius: 10px; opacity: 0;
+    text-transform: uppercase; pointer-events: none;
+  }
+  .verdict.like { left: 18px; color: var(--stamp-green); border-color: var(--stamp-green); transform: rotate(-18deg); }
+  .verdict.nope { right: 18px; color: var(--stamp-red); border-color: var(--stamp-red); transform: rotate(18deg); }
+
+  .empty {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center;
+    color: #8b93b5; gap: 14px; padding: 30px;
+  }
+  .empty .big { font-family: 'Playfair Display', serif; font-size: 26px; color: var(--gold); }
+  .empty button {
+    font-family: 'Share Tech Mono'; cursor: pointer;
+    background: transparent; color: var(--gold); border: 1px solid var(--gold);
+    border-radius: 999px; padding: 10px 20px; letter-spacing: 2px; font-size: 12px;
+  }
+  .empty button:hover { background: var(--gold); color: var(--navy); }
+
+  /* controls */
+  .controls {
+    display: flex; gap: 22px; align-items: center; justify-content: center;
+    padding: 20px 0 26px; flex: 0 0 auto;
+  }
+  .btn {
+    width: 62px; height: 62px; border-radius: 50%;
+    border: 2px solid; background: rgba(255,255,255,.04);
+    cursor: pointer; font-size: 24px; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform .15s, background .15s, box-shadow .15s;
+    backdrop-filter: blur(4px);
+  }
+  .btn:hover { transform: translateY(-3px) scale(1.06); }
+  .btn:active { transform: scale(.92); }
+  .btn.nope { color: var(--stamp-red); border-color: var(--stamp-red); box-shadow: 0 6px 20px rgba(179,50,44,.25); }
+  .btn.like { color: var(--stamp-green); border-color: var(--stamp-green); box-shadow: 0 6px 20px rgba(46,107,79,.25); }
+  .btn.info { width: 48px; height: 48px; font-size: 18px; color: var(--gold); border-color: var(--gold); box-shadow: 0 6px 20px rgba(212,175,55,.2); }
+
+  /* match modal */
+  .match {
+    position: fixed; inset: 0; z-index: 30;
+    display: none; align-items: center; justify-content: center;
+    background: rgba(8,11,24,.78); backdrop-filter: blur(8px);
+    padding: 24px; text-align: center;
+  }
+  .match.show { display: flex; animation: fade .3s ease; }
+  @keyframes fade { from { opacity: 0; } }
+  .match-card { max-width: 360px; position: relative; z-index: 1; }
+  .match h2 {
+    font-family: 'Playfair Display', serif; font-weight: 800; font-style: italic;
+    font-size: 44px; color: var(--gold); margin: 0 0 6px;
+    text-shadow: 0 4px 20px rgba(212,175,55,.4);
+  }
+  .visa {
+    margin: 18px auto; max-width: 300px;
+    background: var(--paper); color: var(--ink);
+    border-radius: 12px; padding: 16px 18px; text-align: left;
+    box-shadow: 0 14px 40px rgba(0,0,0,.5), inset 0 0 0 2px var(--gold);
+    position: relative; overflow: hidden;
+  }
+  .visa .vtitle { font-size: 10px; letter-spacing: 3px; color: var(--burgundy); }
+  .visa .vmain { font-family: 'Playfair Display', serif; font-size: 20px; color: var(--navy); margin: 4px 0; }
+  .visa .vrow { font-size: 11px; color: #6a6256; letter-spacing: 1px; }
+  .visa .approved {
+    position: absolute; right: 8px; bottom: 6px; transform: rotate(-12deg);
+    color: var(--stamp-green); border: 3px solid var(--stamp-green);
+    border-radius: 8px; padding: 3px 8px; font-size: 12px; letter-spacing: 1px; opacity: .85;
+  }
+  .match button {
+    font-family: 'Share Tech Mono'; cursor: pointer; margin-top: 8px;
+    background: var(--gold); color: var(--navy); border: none;
+    border-radius: 999px; padding: 13px 26px; letter-spacing: 2px; font-size: 13px; font-weight: bold;
+  }
+  .match button:hover { filter: brightness(1.08); }
+  .match .skip { background: transparent; color: #8b93b5; margin-left: 8px; }
+
+  .foot { font-size: 9px; color: #555c78; letter-spacing: 2px; padding-bottom: 14px; text-align: center; }
+  .foot span { color: var(--burgundy); }
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">VISA<span class="x">×</span>VERSA</div>
+    <div class="tag">you · me · a passport</div>
+  </header>
+
+  <div class="notice" id="notice">
+    <span class="seal">🛂</span>
+    <div class="ntext"><b>RESIDENCY RULE</b> — file a couple's photo together every 7 days, or customs levies a <em>$25 overstay fine</em>.</div>
+    <button class="nbtn" id="nSubmit">📸 FILE PHOTO</button>
+    <span class="ndue" id="nDue">DUE 7D</span>
+  </div>
+
+  <div class="deck" id="deck"></div>
+
+  <div class="controls">
+    <button class="btn nope" id="bNope" title="Deny entry">✕</button>
+    <button class="btn info" id="bInfo" title="Shuffle deck">⤿</button>
+    <button class="btn like" id="bLike" title="Approve visa">♥</button>
+  </div>
+
+  <div class="foot">FOR ENTERTAINMENT ONLY · NO REAL <span>BORDERS</span> WERE CROSSED</div>
+
+  <div class="match" id="match">
+    <div class="match-card">
+      <h2>It's Visa-Versa!</h2>
+      <div style="font-size:12px;letter-spacing:2px;color:#8b93b5">YOUR VISAS HAVE BEEN MUTUALLY APPROVED</div>
+      <div class="visa" id="visa"></div>
+      <button id="bSay">SEND FIRST MESSAGE</button>
+      <button class="skip" id="bKeep">KEEP SWIPING</button>
+    </div>
+  </div>
+
+<script>
+const PROFILES = [
+  { name:"Amélie", age:29, flag:"🇫🇷", country:"France", city:"Lyon", origin:"FRA",
+    job:"Pastry chef", citizen:"French 🇫🇷", income:"€2.4M / yr", langs:"FR · EN", intent:"Serious",
+    worth:"OLD\nMONEY", photo:"https://images.unsplash.com/photo-1612041712825-aaf234d34e15?w=800&q=80" },
+  { name:"Diego", age:33, flag:"🇧🇷", country:"Brazil", city:"São Paulo", origin:"BRA",
+    job:"Architect", citizen:"Brazilian 🇧🇷", income:"R$24M / yr", langs:"PT · EN · ES", intent:"Long-distance",
+    worth:"MOGUL", photo:"https://images.unsplash.com/photo-1695927621677-ec96e048dce2?w=800&q=80" },
+  { name:"Yuki", age:27, flag:"🇯🇵", country:"Japan", city:"Kyoto", origin:"JPN",
+    job:"Game designer", citizen:"Japanese 🇯🇵", income:"¥520M / yr", langs:"JP · EN", intent:"Casual",
+    worth:"LOADED", photo:"https://images.unsplash.com/photo-1624091844772-554661d10173?w=800&q=80" },
+  { name:"Sofia", age:31, flag:"🇮🇹", country:"Italy", city:"Milan", origin:"ITA",
+    job:"Fashion buyer", citizen:"Italian 🇮🇹 · EU", income:"€6.8M / yr", langs:"IT · EN · FR", intent:"Serious",
+    worth:"FILTHY\nRICH", photo:"https://images.unsplash.com/photo-1667341838813-2769479f690d?w=800&q=80" },
+  { name:"Mateo", age:35, flag:"🇲🇽", country:"Mexico", city:"Guadalajara", origin:"MEX",
+    job:"Mezcal exporter", citizen:"Mexican 🇲🇽", income:"$14M / yr", langs:"ES · EN", intent:"Long-distance",
+    worth:"TYCOON", photo:"https://images.unsplash.com/photo-1564564321837-a57b7070ac4f?w=800&q=80" },
+  { name:"Linh", age:28, flag:"🇻🇳", country:"Vietnam", city:"Da Nang", origin:"VNM",
+    job:"UX researcher", citizen:"Vietnamese 🇻🇳", income:"$4.2M / yr", langs:"VI · EN", intent:"Serious",
+    worth:"SELF-MADE", photo:"https://images.unsplash.com/photo-1701265193839-cc38e9985cbe?w=800&q=80" },
+  { name:"Ingrid", age:30, flag:"🇸🇪", country:"Sweden", city:"Stockholm", origin:"SWE",
+    job:"Climate scientist", citizen:"Swedish 🇸🇪 · EU", income:"110M kr / yr", langs:"SV · EN", intent:"Long-distance",
+    worth:"EMPIRE", photo:"https://images.unsplash.com/photo-1498431274692-9b00704fb2a3?w=800&q=80" },
+  { name:"Tunde", age:34, flag:"🇳🇬", country:"Nigeria", city:"Lagos", origin:"NGA",
+    job:"Fintech founder", citizen:"Nigerian 🇳🇬", income:"$85M / yr", langs:"EN · YO", intent:"Serious",
+    worth:"BILLION\nADJACENT", photo:"https://images.unsplash.com/photo-1533108344127-a586d2b02479?w=800&q=80" },
+];
+
+const YOU = { name:"YOU", origin:"USA", flag:"🇺🇸", citizen:"American 🇺🇸" };
+const deck = document.getElementById('deck');
+let idx = 0, drag = null;
+
+function mrz(p){
+  const surname = p.name.toUpperCase().padEnd(8,'<').slice(0,8);
+  const line1 = `P<${p.origin}${surname}<<TRAVELER<<<<<<<<<<<<<<`.slice(0,38).padEnd(38,'<');
+  const num = (p.name.charCodeAt(0)*7 + p.age*131).toString().padStart(9,'0').slice(0,9);
+  const line2 = `${num}${p.origin}${p.age}M${p.intent.slice(0,2).toUpperCase()}<<<<<<<<<<<<<<<<`.slice(0,38).padEnd(38,'<');
+  return line1 + '\n' + line2;
+}
+
+function buildCard(p){
+  const el = document.createElement('div');
+  el.className = 'card';
+  el.innerHTML = `
+    <div class="verdict like">Approved</div>
+    <div class="verdict nope">Denied</div>
+    <div class="photo" style="background-image:url('${p.photo}')">
+      <div class="scrim"></div>
+      <div class="flagchip"><span class="fl">${p.flag}</span>${p.country.toUpperCase()}</div>
+      <div class="intent">${p.intent}</div>
+      <div class="stamp"><small>NET WORTH</small><b>${p.income.split(' ')[0]}</b>${p.worth.replace(/\n/,' · ')}</div>
+    </div>
+    <div class="body">
+      <div class="nameline"><span class="name">${p.name}</span><span class="age">${p.age}</span></div>
+      <div class="where">📍 ${p.city}, ${p.country} · ${p.job}</div>
+      <div class="fields">
+        <div class="field"><div class="k">Citizenship</div><div class="v">${p.citizen}</div></div>
+        <div class="field"><div class="k">Income</div><div class="v">${p.income}</div></div>
+        <div class="field"><div class="k">Languages</div><div class="v">${p.langs}</div></div>
+        <div class="field"><div class="k">Looking for</div><div class="v">${p.intent}</div></div>
+      </div>
+    </div>
+    <div class="mrz">${mrz(p)}</div>
+  `;
+  return el;
+}
+
+function render(){
+  deck.innerHTML = '';
+  const remaining = PROFILES.slice(idx, idx + 3).reverse();
+  if (remaining.length === 0){
+    const e = document.createElement('div');
+    e.className = 'empty';
+    e.innerHTML = `<div class="big">No more travelers nearby ✈️</div>
+      <div style="font-size:12px;letter-spacing:1px">You reviewed every passport in the lounge.</div>
+      <button id="bReset">REOPEN BORDER</button>`;
+    deck.appendChild(e);
+    document.getElementById('bReset').onclick = () => { idx = 0; render(); };
+    return;
+  }
+  remaining.forEach((p, i) => {
+    const realIndex = idx + (remaining.length - 1 - i);
+    const card = buildCard(p);
+    const depth = remaining.length - 1 - i;
+    card.style.transform = `translateY(${depth*10}px) scale(${1 - depth*0.04})`;
+    card.style.zIndex = 10 + i;
+    if (depth === 0) attachDrag(card, p);
+    deck.appendChild(card);
+  });
+}
+
+function topCard(){ return deck.querySelector('.card:last-child'); }
+
+function attachDrag(card, p){
+  let startX=0, startY=0, dx=0, dy=0, active=false;
+  const like = card.querySelector('.verdict.like');
+  const nope = card.querySelector('.verdict.nope');
+
+  const down = (x,y)=>{ active=true; startX=x; startY=y; card.style.transition='none'; };
+  const move = (x,y)=>{
+    if(!active) return;
+    dx=x-startX; dy=y-startY;
+    const rot = dx*0.06;
+    card.style.transform = `translate(${dx}px,${dy}px) rotate(${rot}deg)`;
+    like.style.opacity = Math.max(0, Math.min(1, dx/90));
+    nope.style.opacity = Math.max(0, Math.min(1, -dx/90));
+  };
+  const up = ()=>{
+    if(!active) return; active=false;
+    card.style.transition='';
+    if(Math.abs(dx) > 95){ fling(card, p, dx>0?1:-1); }
+    else { card.style.transform=''; like.style.opacity=0; nope.style.opacity=0; }
+    dx=dy=0;
+  };
+
+  card.addEventListener('mousedown', e=>down(e.clientX,e.clientY));
+  window.addEventListener('mousemove', e=>move(e.clientX,e.clientY));
+  window.addEventListener('mouseup', up);
+  card.addEventListener('touchstart', e=>down(e.touches[0].clientX,e.touches[0].clientY), {passive:true});
+  card.addEventListener('touchmove', e=>move(e.touches[0].clientX,e.touches[0].clientY), {passive:true});
+  card.addEventListener('touchend', up);
+}
+
+function fling(card, p, dir){
+  card.classList.add('gone');
+  card.style.transform = `translate(${dir*700}px, ${ -40 }px) rotate(${dir*45}deg)`;
+  card.style.opacity = 0;
+  const liked = dir > 0;
+  setTimeout(()=>{
+    idx++;
+    render();
+    if (liked && Math.random() < 0.65) showMatch(p);
+  }, 320);
+}
+
+function swipeTop(dir){
+  const card = topCard();
+  if(!card || card.classList.contains('gone') || !PROFILES[idx]) return;
+  fling(card, PROFILES[idx], dir);
+}
+
+document.getElementById('bLike').onclick = ()=>swipeTop(1);
+document.getElementById('bNope').onclick = ()=>swipeTop(-1);
+document.getElementById('bInfo').onclick = ()=>{ idx=0; PROFILES.sort(()=>Math.random()-0.5); render(); };
+window.addEventListener('keydown', e=>{
+  if(e.key==='ArrowRight') swipeTop(1);
+  if(e.key==='ArrowLeft') swipeTop(-1);
+});
+
+// match modal
+const matchEl = document.getElementById('match');
+function showMatch(p){
+  document.getElementById('visa').innerHTML = `
+    <div class="vtitle">ENTRY VISA · RELATIONSHIP CLASS R-1</div>
+    <div class="vmain">${YOU.flag} ${YOU.name} × ${p.name} ${p.flag}</div>
+    <div class="vrow">CORRIDOR: ${YOU.origin} ⇄ ${p.origin}</div>
+    <div class="vrow">PURPOSE: ${p.intent.toUpperCase()}</div>
+    <div class="vrow">VALID: INDEFINITELY (we hope)</div>
+    <div class="vrow">UPKEEP: 1 PHOTO TOGETHER / 7 DAYS · MISS = $25 FINE</div>
+    <div class="approved">APPROVED</div>`;
+  matchEl.classList.add('show');
+  rainGreenCards(matchEl, 110);
+}
+document.getElementById('bKeep').onclick = ()=>matchEl.classList.remove('show');
+document.getElementById('bSay').onclick = ()=>{ matchEl.classList.remove('show'); };
+matchEl.addEventListener('click', e=>{ if(e.target===matchEl) matchEl.classList.remove('show'); });
+
+// weekly-photo "residency rule" — file a photo together every 7 days or get fined
+const PHOTO_KEY = 'vv_lastPhoto';
+const nDue = document.getElementById('nDue');
+let toastTimer;
+function toast(msg){
+  let t = document.getElementById('toast');
+  if(!t){ t = document.createElement('div'); t.id='toast'; t.className='toast'; document.body.appendChild(t); }
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove('show'), 2600);
+}
+function refreshDue(){
+  // seed first-ever load as 8 days ago so the fine mechanic is visible immediately
+  if(!localStorage.getItem(PHOTO_KEY)) localStorage.setItem(PHOTO_KEY, String(Date.now() - 8*864e5));
+  const last = parseInt(localStorage.getItem(PHOTO_KEY), 10);
+  const days = Math.ceil((last + 7*864e5 - Date.now()) / 864e5);
+  if(days > 0){ nDue.textContent = 'DUE ' + days + 'D'; nDue.classList.remove('overdue'); }
+  else { const fine = 25 * (Math.floor(-days/7) + 1); nDue.textContent = '+$' + fine + ' FINE'; nDue.classList.add('overdue'); }
+}
+document.getElementById('nSubmit').onclick = ()=>{
+  const wasOverdue = nDue.classList.contains('overdue');
+  localStorage.setItem(PHOTO_KEY, String(Date.now()));
+  refreshDue();
+  toast(wasOverdue ? '📸 Photo filed — fine waived, residency renewed 7 days' : '📸 Couple’s photo filed — residency renewed 7 days');
+  rainGreenCards(document.body, 46);
+};
+refreshDue();
+
+// ── green-card confetti ──────────────────────────────────────────
+function rr(ctx, x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x+r, y);
+  ctx.arcTo(x+w, y, x+w, y+h, r);
+  ctx.arcTo(x+w, y+h, x, y+h, r);
+  ctx.arcTo(x, y+h, x, y, r);
+  ctx.arcTo(x, y, x+w, y, r);
+  ctx.closePath();
+}
+function drawGreenCard(ctx, p){
+  const w = p.size, h = p.size * 0.64;
+  ctx.save();
+  ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+  const g = ctx.createLinearGradient(-w/2, -h/2, w/2, h/2);
+  g.addColorStop(0, 'hsl(150,42%,' + (40 + p.shade) + '%)');
+  g.addColorStop(1, 'hsl(152,50%,' + (21 + p.shade) + '%)');
+  ctx.fillStyle = g; rr(ctx, -w/2, -h/2, w, h, 3); ctx.fill();
+  ctx.lineWidth = 0.7; ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.stroke();
+  const pad = h * 0.16, ph = h - pad * 2;
+  ctx.fillStyle = 'rgba(245,240,228,.95)';
+  rr(ctx, -w/2 + pad, -h/2 + pad, ph * 0.82, ph, 1.5); ctx.fill();
+  ctx.fillStyle = 'rgba(120,140,130,.55)';
+  ctx.beginPath(); ctx.arc(-w/2 + pad + ph*0.41, -h/2 + pad + ph*0.4, ph*0.15, 0, 7); ctx.fill();
+  const tx = -w/2 + pad + ph*0.82 + pad, tw = w/2 - pad - tx;
+  ctx.fillStyle = 'rgba(255,255,255,.72)';
+  ctx.fillRect(tx, -h*0.30, tw*0.95, h*0.07);
+  ctx.fillRect(tx, -h*0.12, tw*0.72, h*0.06);
+  ctx.fillRect(tx,  h*0.04, tw*0.85, h*0.06);
+  ctx.fillStyle = '#e8d9a0';
+  ctx.font = 'bold ' + (h*0.34) + 'px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('★', w/2 - h*0.22, -h/2 + h*0.26);
+  ctx.restore();
+}
+function rainGreenCards(parent, count){
+  count = count || 90;
+  const host = parent || document.body;
+  const fixed = host === document.body;
+  const canvas = document.createElement('canvas');
+  canvas.style.cssText = (fixed ? 'position:fixed;' : 'position:absolute;') +
+    'inset:0;width:100%;height:100%;pointer-events:none;z-index:0;';
+  host.appendChild(canvas);
+  const ctx = canvas.getContext('2d');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const rect = host.getBoundingClientRect();
+  const W = rect.width || window.innerWidth, H = rect.height || window.innerHeight;
+  canvas.width = W * dpr; canvas.height = H * dpr; ctx.scale(dpr, dpr);
+  const parts = [];
+  for(let i = 0; i < count; i++){
+    parts.push({
+      x: W/2 + (Math.random()-0.5) * W * 0.55,
+      y: H * 0.30 + (Math.random()-0.5) * 70,
+      vx: (Math.random()-0.5) * 9,
+      vy: Math.random() * -11 - 3,
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random()-0.5) * 0.26,
+      size: 20 + Math.random() * 16,
+      shade: Math.random() * 14,
+      sway: Math.random() * Math.PI * 2,
+    });
+  }
+  const t0 = performance.now(); let raf;
+  function frame(t){
+    ctx.clearRect(0, 0, W, H);
+    let alive = 0;
+    for(const p of parts){
+      p.vy += 0.34; p.sway += 0.04;
+      p.x += p.vx + Math.sin(p.sway) * 0.8;
+      p.y += p.vy; p.rot += p.vrot;
+      if(p.y < H + 50) alive++;
+      drawGreenCard(ctx, p);
+    }
+    if(alive > 0 && t - t0 < 6000) raf = requestAnimationFrame(frame);
+    else { cancelAnimationFrame(raf); canvas.remove(); }
+  }
+  raf = requestAnimationFrame(frame);
+}
+// ─────────────────────────────────────────────────────────────────
+
+render();
+</script>
+</body>
+</html>
